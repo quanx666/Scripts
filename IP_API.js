@@ -1,25 +1,36 @@
-
-/*
- * Quantumult X GEO Location Checker
- * 显示出口 IP、国家/地区、城市、运营商及详细信息
- */
-
-if (!$response || $response.statusCode != 200 || !$response.body) {
+if ($response.statusCode != 200) {
   $done(null);
-  return;
 }
 
 const emojis = [
-  "🆘", "🈲", "⚠️", "🔞", "📵",
-  "🚦", "🏖", "🖥", "📺", "🐧",
-  "🐬", "🦉", "🍄", "⛳️", "🚴",
-  "🤑", "👽", "🤖", "🎃", "👺",
-  "👁", "🐶", "🐼", "🐌", "👥"
+  "🆘",
+  "🈲",
+  "⚠️",
+  "🔞",
+  "📵",
+  "🚦",
+  "🏖",
+  "🖥",
+  "📺",
+  "🐧",
+  "🐬",
+  "🦉",
+  "🍄",
+  "⛳️",
+  "🚴",
+  "🤑",
+  "👽",
+  "🤖",
+  "🎃",
+  "👺",
+  "👁",
+  "🐶",
+  "🐼",
+  "🐌",
+  "👥",
 ];
-
 var city0 = "高谭市";
 var isp0 = "Cross-GFW.org";
-
 function getRandomInt(max) {
   return Math.floor(Math.random() * Math.floor(max));
 }
@@ -29,6 +40,7 @@ function City_ValidCheck(para) {
     return para;
   } else {
     return city0;
+    //emojis[getRandomInt(emojis.length)]
   }
 }
 
@@ -37,6 +49,7 @@ function ISP_ValidCheck(para) {
     return para;
   } else {
     return isp0;
+    //emojis[getRandomInt(emojis.length)]
   }
 }
 
@@ -44,11 +57,10 @@ function Area_check(para) {
   if (para == "中华民国") {
     return "台湾";
   } else {
-    return para || "未知地区";
+    return para;
   }
 }
 
-// 国家/地区代码与国旗映射
 var flags = new Map([
   ["AC", "🇦🇨"],
   ["AE", "🇦🇪"],
@@ -174,6 +186,7 @@ var flags = new Map([
   ["KP", "🇰🇵"],
   ["KY", "🇰🇾"],
   ["KZ", "🇰🇿"],
+  ["🇱🇦", "LA"],
   ["NZ", "🇳🇿"],
   ["PK", "🇵🇰"],
   ["NO", "🇳🇴"],
@@ -228,63 +241,24 @@ var flags = new Map([
   ["TL", "🇹🇱"],
   ["SI", "🇸🇮"],
   ["GF", "🇬🇫"],
-  ["TG", "🇹🇬"]
+  ["TG", "🇹🇬"],
 ]);
 
-// 解析 GEO API 返回的数据
-var obj;
-
-try {
-  obj = JSON.parse($response.body);
-} catch (e) {
-  $done(null);
-  return;
-}
-
-if (!obj || typeof obj != "object") {
-  $done(null);
-  return;
-}
-
-// 获取国家/地区信息
-var countryCode = obj["countryCode"] || "";
-var flag = flags.get(countryCode) || "🌐";
-
-var country = Area_check(obj["country"]);
-var city = City_ValidCheck(obj["city"]);
-var region = obj["regionName"] || "未知";
-
-// 获取 IP
-var ip = obj["query"] || "IP未知";
-
-// 获取运营商与网络组织
-var isp = ISP_ValidCheck(obj["isp"]);
-var org = obj["org"] || obj["as"] || "未知组织";
-
-// 获取时区
-var timezone = obj["timezone"] || "未知";
-
-// 首页标题：国旗 + 城市 + IP
-var title = flag + " " + city + " · " + ip;
-
-// 首页副标题：运营商 + 国家/地区
-var subtitle = isp + " · " + country + " " + region;
-
-// 详细信息
+var body = $response.body;
+var obj = JSON.parse(body);
+var title = flags.get(obj["countryCode"]) + " " + City_ValidCheck(obj["city"]); //+Area_check(obj['country']);
+var subtitle = ISP_ValidCheck(obj["org"] || obj.as);
+var ip = obj["query"];
 var description =
-  "国家/地区: " + country + "\n" +
-  "城市: " + city + "\n" +
-  "省份/区域: " + region + "\n" +
-  "国家代码: " + (countryCode || "未知") + "\n" +
-  "IP地址: " + ip + "\n" +
-  "运营商: " + isp + "\n" +
-  "网络组织: " + org + "\n" +
-  "时区: " + timezone;
-
-// 返回 QX
-$done({
-  title: title,
-  subtitle: subtitle,
-  ip: ip,
-  description: description
-});
+  "服务商:" +
+  obj["isp"] +
+  "\n" +
+  "地区:" +
+  City_ValidCheck(obj["regionName"]) +
+  "\n" +
+  "IP:" +
+  obj["query"] +
+  "\n" +
+  "时区:" +
+  obj["timezone"];
+$done({ title, subtitle, ip, description });
